@@ -29,6 +29,7 @@ if __name__ == "__main__":
     with open(log_file, "a", encoding="utf-8") as f:
         f.write(log_line)
     print(f"Готово. Записано в {log_file}")
+#Статистика по странам
     print(f"Статистика по странам:")
     for country, rate in rate_countrys.most_common():
         print(f"{country}: {rate}")
