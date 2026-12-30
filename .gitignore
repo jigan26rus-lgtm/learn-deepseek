@@ -4,3 +4,4 @@ __pycache__/
 data/log.txt
 .idea/
 .vscode/
+data/catalog.db
