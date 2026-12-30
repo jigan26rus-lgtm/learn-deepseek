@@ -1,6 +1,7 @@
 from fastapi import FastAPI, HTTPException
 from db import get_connection, get_books_with_authors, get_total_pages, get_books_by_country, add_book
 from pydantic import BaseModel
+from typing import Optional
 
 app = FastAPI(title="Book Catalog API")
 
@@ -8,6 +9,61 @@ class BookCreate(BaseModel):
     title: str
     pages: int
     author_id: int
+
+class BookUpdate(BaseModel):
+    title: Optional[str] = None
+    pages: Optional[int] = None
+    author_id: Optional[int] = None
+
+@app.put("/books/{book_id}")
+def update_book(book_id: int, book: BookUpdate):
+    conn = get_connection()
+    try:
+        exists = conn.execute(
+            "SELECT id FROM books WHERE id = ?", (book_id,)
+        ).fetchone()
+        if exists is None:
+            raise HTTPException(status_code=404, detail="Book not found")
+
+        #Собираем только присланные поля
+        fields = []
+        values = []
+        if book.title is not None:
+            fields.append("title = ?")
+            values.append(book.title)
+        if book.pages is not None:
+            fields.append("pages = ?")
+            values.append(book.pages)
+        if book.author_id is not None:
+            fields.append("author_id = ?")
+            values.append(book.author_id)
+
+        if not fields:
+            raise HTTPException(status_code=400, detail="No fields update")
+
+        values.append(book_id)
+        with conn:
+            conn.execute(
+                f"UPDATE books SET {",".join(fields)} WHERE id = ?",
+                values
+            )
+    finally:
+        conn.close()
+
+    return {"status": "updated", "book_id": book_id}
+
+@app.delete("/books/{book_id}", status_code=204)
+def delete_book(book_id: int):
+    conn = get_connection()
+    try:
+        with conn:
+            cur = conn.execute(
+                "DELETE FROM books WHERE id = ?", (book_id,)
+            )
+            if cur.rowcount == 0:
+                raise HTTPException(status_code=404, detail="Book not found")
+    finally:
+        conn.close()
 
 @app.post("/books", status_code=201)
 def create_book(book: BookCreate):
