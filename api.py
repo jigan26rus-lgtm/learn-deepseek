@@ -19,32 +19,31 @@ class BookUpdate(BaseModel):
 def update_book(book_id: int, book: BookUpdate):
     conn = get_connection()
     try:
-        exists = conn.execute(
-            "SELECT id FROM books WHERE id = ?", (book_id,)
-        ).fetchone()
-        if exists is None:
+        cur = conn.cursor()
+        cur.execute("SELECT id FROM books WHERE id = %s", (book_id,))
+        if cur.fetchone() is None:
             raise HTTPException(status_code=404, detail="Book not found")
 
         #Собираем только присланные поля
         fields = []
         values = []
         if book.title is not None:
-            fields.append("title = ?")
+            fields.append("title = %s")
             values.append(book.title)
         if book.pages is not None:
-            fields.append("pages = ?")
+            fields.append("pages = %s")
             values.append(book.pages)
         if book.author_id is not None:
-            fields.append("author_id = ?")
+            fields.append("author_id = %s")
             values.append(book.author_id)
 
         if not fields:
-            raise HTTPException(status_code=400, detail="No fields update")
+            raise HTTPException(status_code=400, detail="No fields to update")
 
         values.append(book_id)
         with conn:
-            conn.execute(
-                f"UPDATE books SET {",".join(fields)} WHERE id = ?",
+            cur.execute(
+                f"UPDATE books SET {', '.join(fields)} WHERE id = %s",
                 values
             )
     finally:
@@ -57,11 +56,12 @@ def delete_book(book_id: int):
     conn = get_connection()
     try:
         with conn:
-            cur = conn.execute(
-                "DELETE FROM books WHERE id = ?", (book_id,)
+            cur = conn.cursor()
+            cur.execute(
+                "DELETE FROM books WHERE id = %s", (book_id,)
             )
-            if cur.rowcount == 0:
-                raise HTTPException(status_code=404, detail="Book not found")
+        if cur.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Book not found")
     finally:
         conn.close()
 
@@ -90,12 +90,14 @@ def list_books():
 def get_book(book_id: int):
     conn = get_connection()
     try:
-        row = conn.execute(
+        cur = conn.cursor()
+        cur.execute(
             "SELECT b.id, b.title, a.name, a.country, b.pages "
             "FROM books b JOIN authors a ON b.author_id = a.id "
-            "WHERE b.id = ?",
+            "WHERE b.id = %s",
             (book_id,)
-        ).fetchone()
+        )
+        row = cur.fetchone()
     finally:
         conn.close()
     if row is None:
@@ -108,7 +110,7 @@ def stats():
     try:
         total_books = len(get_books_with_authors(conn))
         total_pages = get_total_pages(conn)
-        by_country = get_books_bАy_country(conn)
+        by_country = get_books_by_country(conn)
     finally:
         conn.close()
     return {
