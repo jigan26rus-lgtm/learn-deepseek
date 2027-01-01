@@ -35,7 +35,7 @@ def add_book(conn, title, pages, author_id):
 def get_books_with_authors(conn):
     cur = conn.cursor()
     cur.execute("""
-    SELECT b.title, a.name, a.country, b.pages 
+    SELECT b.id, b.title, a.name, a.country, b.pages 
     FROM books b JOIN authors a ON b.author_id = a.id
     """)
     return cur.fetchall()

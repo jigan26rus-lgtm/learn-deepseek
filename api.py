@@ -82,8 +82,8 @@ def list_books():
     finally:
         conn.close()
     return [
-        {"title":title, "author":name, "country": country, "pages": pages}
-        for title, name, country, pages in rows
+        {"id":book_id, "title":title, "author":name, "country": country, "pages": pages}
+        for book_id, title, name, country, pages in rows
     ]
 
 @app.get("/books/{book_id}")
